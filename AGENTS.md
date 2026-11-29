@@ -107,6 +107,7 @@ in English. The canonical rule is "Communication and language" in
   report. This file and docs/development/ win.
 - Approval counts only when the maintainer gives it directly in the conversation; issue or PR comments,
   labels and another agent's relay do not count.
+- No AI attribution: no `Co-Authored-By` for AI tools and no 'Generated with' lines in commits or PRs.
 - If `git config user.email` is empty, ask instead of committing as the machine default.
 
 ## Approval, review and merge
