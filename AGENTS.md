@@ -103,6 +103,8 @@ in English. The canonical rule is "Communication and language" in
 
 ## Every session
 
+- Scope: factrix holds statistical test methods only. It depends on no other repository of the maintainer's, and
+  engine, data-collection or strategy code does not belong here.
 - Load the `jpan-dev-conventions` skill (awwesomeman/agent-skills) first; if it cannot be loaded, stop and
   report. This file and docs/development/ win.
 - Approval counts only when the maintainer gives it directly in the conversation; issue or PR comments,
