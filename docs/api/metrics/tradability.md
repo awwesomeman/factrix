@@ -204,14 +204,14 @@ spacing than the return horizon.
     Breakeven is 250 bps at 20 underlying periods and 25 bps at overlap 2 —
     a 10x error that flips the sign of the net spread.
 
-[](){ #migration--the-holding_periods-rename }
-### Migrating to `holding_periods`
+[](){ #holding_periods-units }
+### `holding_periods` units
 
-`breakeven_cost` and `net_spread` now take `holding_periods=`; the former
-`forward_periods=` and `overlap_periods=` keywords raise `TypeError`. Pass the
+`breakeven_cost` and `net_spread` take `holding_periods=`; `forward_periods=`
+and `overlap_periods=` raise `TypeError`. Pass the
 rebalance interval in underlying return periods. Do not substitute the panel's
 derived `overlap_periods` on a coarse evaluation grid, where the units differ.
-This rename does not affect `rank_turnover` or `notional_turnover`. They
+`holding_periods` does not apply to `rank_turnover` or `notional_turnover`. They
 stride at the injected `overlap_periods` by default; `rebalance_lag` is an
 optional override, and the resolved value is reported as
 `metadata["rebalance_lag"]`.
@@ -267,13 +267,13 @@ optional override, and the resolved value is reported as
     The cost algebra is a statement about *one* book, so a τ measured on
     decile membership churn does not price a quintile spread, and a τ per
     period does not price a multi-period holding. `quantile_spread` and
-    `notional_turnover` used to ship incompatible defaults (`n_groups` 5 vs
-    10, stride 5 vs 1). On a 60-name, 400-period panel at
-    `gross_spread = 0.001`, the matched pair gives breakeven **15.7 bps** and
-    net **−9.14 bps**; each function at its own default gave **2.8 bps** and
+    `notional_turnover` must therefore share `n_groups` and stride. On a
+    60-name, 400-period panel at `gross_spread = 0.001`, the matched pair gives
+    breakeven **15.7 bps** and net **−9.14 bps**; a mismatched pair
+    (`n_groups` 5 vs 10, stride 5 vs 1) gives **2.8 bps** and
     **−98.02 bps** — breakeven understated 5.6×, drag overstated 10.7×.
 
-    They now share one constant (`DEFAULT_N_GROUPS = 5`,
+    They share one constant (`DEFAULT_N_GROUPS = 5`,
     `DEFAULT_FORWARD_PERIODS = 5`), so the defaults pair by construction. And
     when handed the producing `MetricResult`s rather than bare floats,
     `breakeven_cost` / `net_spread` cross-check `n_groups` and raise

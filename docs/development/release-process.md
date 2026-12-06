@@ -15,7 +15,7 @@ Published docs describe the current public surface. Do not add historical
 “added in” or “removed in” prose to guides, references, or docstrings; put the
 reviewable reason and migration path in the issue and pull request.
 
-`CHANGELOG.md` remains a policy note and index of pre-1.0 GitHub releases.
+`CHANGELOG.md` remains a policy note that points to the GitHub Releases page.
 Detailed maintained entries start at `v1.0.0`; do not reconstruct earlier
 entries unless each statement is audited against its tag.
 

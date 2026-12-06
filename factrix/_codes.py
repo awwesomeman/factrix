@@ -775,8 +775,9 @@ _WARNING_DESCRIPTIONS.update(
         WarningCode.INSUFFICIENT_SCALE_ASSETS: "A date carries fewer than "
         "MIN_SCALE_ASSETS_HARD (3) finite factor values, so no robust per-date "
         "scale exists. cross_sectional_zscore returns null there and "
-        "mad_winsorize skips the clip, rather than fabricating a score (n=1 "
-        "used to yield 0.0, n=2 a constant +-0.6745 regardless of the values).",
+        "mad_winsorize skips the clip, rather than fabricating a score (a "
+        "z-score at n=1 would be 0.0 and at n=2 a constant +-0.6745 regardless "
+        "of the values).",
         WarningCode.NON_FINITE_INPUT_DROPPED: "NaN / +-Inf inputs were excluded "
         "at the producer boundary. Preprocessing normalizers blank them to null; "
         "compute_caar drops affected event rows and reports the count in "

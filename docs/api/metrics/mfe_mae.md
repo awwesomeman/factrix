@@ -78,10 +78,9 @@ panel as `evaluate(..., price_data=raw)` (or as `price_data=` on the direct
 excursion and estimation windows walk the full price grid, and are counted in
 periods of that grid.
 
-`evaluate_horizons` forwards its raw panel automatically, so an existing
-`evaluate_horizons` run that includes `mfe_mae` changes value: the excursion
-reaches periods it could not previously see, and `window=` is re-based onto the
-raw grid. See
+`evaluate_horizons` forwards its raw panel automatically, so the excursion
+reaches periods the evaluation grid cannot see, and `window=` counts raw-grid
+periods. See
 [Offsets and windows are counted on the grid that supplies them](../evaluate.md#offsets-and-windows-are-counted-on-the-grid-that-supplies-them).
 
 A panel that carries no event at all short-circuits with
@@ -89,18 +88,18 @@ A panel that carries no event at all short-circuits with
 `reason="no_price_data"` alongside one `missing_price_column` censored row per
 event. The two conditions never share a reason.
 
-`compute_mfe_mae` now retains one row per eligible event. Computable rows carry
+`compute_mfe_mae` retains one row per eligible event. Computable rows carry
 `path_status="computed"`; rows with no usable path carry null excursions,
 `path_status="censored"`, and a `censor_reason`. The aggregate metadata reports
 `n_events_eligible`, `n_events_computed`, `n_events_censored`, and reason
-counts. To reproduce the pre-0.33 valid-only table, filter explicitly:
+counts. For a valid-only table, filter explicitly:
 
 ```python title="Illustrative"
 computed = per_event.filter(pl.col("path_status") == "computed")
 ```
 
-This row-retention change is a pre-1.0 MINOR-level contract change; pin 0.32.x
-if downstream code assumes every producer row has finite excursions.
+Downstream code that assumes every producer row has finite excursions must
+apply that filter.
 
 ## Choosing a function
 

@@ -142,3 +142,15 @@ def test_llms_index_exists_and_nonempty() -> None:
     text = LLMS_INDEX.read_text(encoding="utf-8")
     assert text.strip(), f"{LLMS_INDEX} is empty"
     assert "factrix" in text.lower()
+
+
+def test_llms_full_install_command_matches_readme() -> None:
+    """The snapshot cannot advertise a different install route than the README.
+
+    Guard, not regression proof: it pins one decision (the PyPI command is the
+    documented route) against the two files drifting apart again.
+    """
+    command = "pip install factrix"
+    readme = pathlib.Path("README.md").read_text(encoding="utf-8")
+    assert command in readme
+    assert f"`{command}`" in LLMS_FULL.read_text(encoding="utf-8")

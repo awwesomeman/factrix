@@ -1,42 +1,21 @@
 # Contributing to factrix
 
-GitHub-facing quick start. Canonical policy:
+The contributing guide is the single source for setup, workflow, and policy:
 [docs/development/contributing.md](docs/development/contributing.md)
 ([published](https://awwesomeman.github.io/factrix/latest/development/contributing/)).
 
-## Setup
+Start with these sections:
 
-```bash
-git clone https://github.com/awwesomeman/factrix.git
-cd factrix
-uv sync --extra dev
-python scripts/setup_dev.py   # installs the pre-commit framework hooks
-uv run pytest
-```
+- [Development setup](docs/development/contributing.md#development-setup) —
+  clone, `uv sync`, and which extras make the docs and pandas checks run
+  instead of skip.
+- [Development workflow](docs/development/contributing.md#development-workflow) —
+  branch naming, Conventional Commits with `cz commit`, and the pull request
+  shape.
+- [Testing rules](docs/development/contributing.md#testing-rules) — what a
+  change must add and the checks to run before opening a PR.
+- [Environment troubleshooting](docs/development/environment-troubleshooting.md) —
+  install, certificate, and cache failures.
 
-`--extra dev` is enough for `uv run pytest` to pass; the docs-site tests skip
-themselves, with a reason, until the `docs` extra is installed. Use
-`uv sync --frozen --all-extras` (what CI runs) to make the docs and pandas
-checks run rather than skip, and `uv run pytest -rs` to see every skip reason.
-
-## Development cycle
-
-```bash
-git checkout -b feat/<short-desc>
-# edit, test, commit
-git add <specific-files>
-cz commit
-git push origin feat/<short-desc>
-gh pr create
-```
-
-## Before opening a PR
-
-- Keep the change scoped and include tests for new metrics, result fields, or API parameters.
-- Run `uv run pytest` locally, on an `--all-extras` environment so no check
-  silently skips.
-- Use `cz commit` for Conventional Commits.
-- Do not append commit signature trailers unless a future DCO policy explicitly
-  requires them.
-- Follow the [full contributing guide](docs/development/contributing.md) for
-  testing, documentation, hooks, release flow, and project conventions.
+Documentation changes also follow
+[Documentation conventions](docs/development/documentation.md).

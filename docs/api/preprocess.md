@@ -37,8 +37,8 @@ and staleness policy.
 
 Every public entry point — `evaluate`, `evaluate_horizons`, `inspect_data`,
 `compute_forward_return` — puts its input through one structural gate before
-anything else happens. Three things it enforces, each of which was previously
-left to individual producers and therefore missed by whichever path forgot it:
+anything else happens. Three things it enforces, centrally, because checks left
+to individual producers are missed by whichever path forgets them:
 
 - **`date` must be `Date` or `Datetime`.** Only column *names* were validated,
   so a `String` date flowed through `sort` / `shift` / `over` / `group_by` as
@@ -71,8 +71,8 @@ as defence in depth.
 **The horizon is measured on the panel's own period grid** — the distinct
 sorted `date` values present in the panel, indexed 0, 1, 2, … Each asset's
 forward return pairs its row at period index `i + 1` with its row at
-`i + 1 + forward_periods`. This used to be a positional shift within each
-asset, which equals a time horizon only on a *complete* per-asset panel: with
+`i + 1 + forward_periods`. A positional shift within each asset would equal a
+time horizon only on a *complete* per-asset panel: with
 one asset missing 20 periods mid-sample, a "5-period" return silently spanned
 25 real periods, contaminating both the return and the overlap stamped in
 `_overlap_periods` that every downstream HAC inference reads. Suspensions,

@@ -181,7 +181,7 @@ reference_dist, df_num, df_denom, multiplicity, min_periods, reason)`.
 
 `strict=False` is the counterpart of `evaluate(strict=False)` for batch
 regime research, where one thin regime must not abort a sweep over
-factors × samples. A slice below the floor no longer raises; the affected
+factors × samples. A slice below the floor does not raise; the affected
 rows come back in the same schema with `reason="insufficient_periods"`
 and NaN in `stat` / `p_*`:
 

@@ -5,7 +5,7 @@
 > appropriate statistical procedure based on three design axes, returns a structured
 > result with p-values and warning flags, and screens large candidate sets with
 > per-family BHY FDR correction. Install:
-> `uv pip install git+https://github.com/awwesomeman/factrix.git`
+> `pip install factrix`
 
 Source: https://github.com/awwesomeman/factrix
 Docs: https://awwesomeman.github.io/factrix/

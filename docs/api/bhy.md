@@ -120,9 +120,9 @@ control over later shopping across them.
 | "Report predeclared `tw50` and `tw100` screens separately, with no cross-universe winner selection" | `params` + `expand_over` | `bhy(results, metrics=["ic"], expand_over=("universe_id",))` | one step-up per universe |
 | "Record which pipeline run produced this" — never affects inference | `metadata` | — | not applicable |
 
-The middle row is the one that used to require encoding the knob into the factor
-name. It no longer does: stamping `timeframe` on `params` makes each hypothesis
-uniquely identified while leaving them all in a single family.
+In the middle row, stamping `timeframe` on `params` identifies each hypothesis
+uniquely while leaving them all in a single family, so the knob need not be
+encoded into the factor name.
 
 `evaluate()` itself takes no `params=` kwarg — a swept knob changes the input
 panel *upstream* of `evaluate()` (a different timeframe is a different panel),
