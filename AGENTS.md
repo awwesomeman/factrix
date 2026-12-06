@@ -32,8 +32,8 @@ Rules for metadata and the warnings that describe it:
   document the exception explicitly. Do not reuse a sentinel that already means
   something else.
 
-This defect class recurs. #1034, #1035, #1036 and #1039 were one contract, one
-key apart; treat that as illustration rather than a closed list.
+This defect class recurs: a warning naming one metadata key while the screen
+read the adjacent key is one instance, not a closed list.
 
 ## A test that cannot fail proves nothing
 

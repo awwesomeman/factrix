@@ -8,7 +8,7 @@ runs them**, not by what they touch.
 | Path | Who runs | Purpose |
 |------|----------|---------|
 | [`mkdocs_hooks/`](mkdocs_hooks/) | mkdocs (`hooks:` in `mkdocs.yml`) | Build-time content generation for the docs site. Triggered automatically before every `mkdocs build` / `mkdocs serve`. Each script also has a `__main__` guard so it can be run directly for debugging (`uv run python scripts/mkdocs_hooks/<name>.py`), but that path is not part of the normal workflow. |
-| `scripts/` (root) | humans (CLI), one-off | Manual utilities outside the mkdocs lifecycle. Currently `setup_dev.py` — one-time installation of the pre-commit hooks. |
+| `scripts/` (root) | humans (CLI), one-off | Manual utilities outside the mkdocs lifecycle. `setup_dev.py` installs the pre-commit hooks once; `check_docs.py` is the documentation gate that CI and contributors run (`uv run python scripts/check_docs.py`). |
 | [`hooks/`](hooks/) | the pre-commit framework | Repo-local hook scripts wired as `entry:` in `.pre-commit-config.yaml` — `commit-msg` and `pre-push`. Not invoked by hand. |
 
 ## Adding a new script

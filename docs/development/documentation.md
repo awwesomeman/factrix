@@ -172,10 +172,15 @@ uv run python scripts/mkdocs_hooks/gen_metric_matrix.py
 uv run python scripts/mkdocs_hooks/gen_metric_name_index.py
 uv run python scripts/mkdocs_hooks/gen_code_descriptions.py
 uv run python scripts/mkdocs_hooks/render_example_notebooks.py
+uv run python scripts/check_docs.py
 uv run pytest tests/test_docs_pages.py tests/test_docs_paths.py
 uv run pytest tests/test_docs_examples.py tests/test_docs_bibliography.py
 uv run mkdocs build --strict
 ```
+
+`scripts/check_docs.py` is the CI documentation gate: it rejects issue numbers,
+history phrasing, ISO dates in prose (`<!-- date-ok -->` exempts a line), and
+long files without a table of contents, in current docs only.
 
 The full test suite also checks public symbols, generated matrices, notebook
 drift, warning descriptions, bibliography anchors, metric API members, and LLM

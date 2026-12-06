@@ -73,7 +73,7 @@ jobs:
               notes = (
                   f"{tag}\n\n"
                   "Detailed pre-1.0 changelog entries are not maintained. "
-                  "See CHANGELOG.md for the release index and policy note, "
+                  "See CHANGELOG.md for the policy note, "
                   "and use the tag diff / merged PRs for exact changes."
               )
           with open("/tmp/release_notes.md", "w") as f:

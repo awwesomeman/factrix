@@ -464,9 +464,8 @@ written.
   `sign_base_rate_source` / `n_base_rate_rows`,
   `n_events_overlapping` / `n_events_sampled`.
 
-factrix used to publish D'Agostino's skew-test `z` beside the point
-estimate whenever `n_events >= 20`. That test has no calibrated pooled form
-here for two independent reasons: it assumes the signed abnormal returns
+factrix publishes no D'Agostino skew-test `z` beside the point estimate.
+That test has no calibrated pooled form here, for two independent reasons: it assumes the signed abnormal returns
 are normal under the null and over-rejects on the excess kurtosis a sampled
 event panel carries with no clustering at all (19.0% and 23.3% at a nominal
 5%), and it over-rejects again at 30.3% when same-period events share a
@@ -569,12 +568,12 @@ the smallest average adjacent bucket-return difference, in return units.
 `H₀: min_i E[Δ_i] ≤ 0` ("the relation is *not* monotone in the declared
 direction"), one-sided (`alternative="greater"`).
 
-The headline used to be `mean |Spearman|` with a cross-asset `t` on the
-signed series. That statistic has a large null floor that moves with
-`n_groups` — measured 0.67 / 0.42 / 0.27 at `n_groups` = 3 / 5 / 10 on
-panels where H₀ holds by construction, because `E|ρ| > 0` by Jensen — so a
-reader took the noise floor for MR evidence. The MR test's own rejection
-frequency on the same panels is 5.0% / 5.0% / 4.0% at a nominal 5%.
+The headline is the MR test rather than `mean |Spearman|` with a cross-asset
+`t` on the signed series, because `mean |Spearman|` has a large null floor
+that moves with `n_groups` — measured 0.67 / 0.42 / 0.27 at `n_groups` =
+3 / 5 / 10 on panels where H₀ holds by construction, since `E|ρ| > 0` by
+Jensen — and a reader takes that noise floor for MR evidence. The MR test's
+own rejection frequency on the same panels is 5.0% / 5.0% / 4.0% at a nominal 5%.
 
 - *primary*: `p_value` — bootstrap p for the MR test.
 - *MR detail*: `mr_min_diff`, `mr_adjacent_diffs` (every `Δ̄_i`, so the
@@ -669,9 +668,9 @@ long/short attribution tests.
 
 It also carries the same thin-cross-section diagnostics — `few_assets`
 on the median per-period finite-factor count and `thin_quantile_groups`
-off the shared bucket threshold. Both were previously absent: the metric
-whose purpose is a capacity / robustness cross-check reported clean on a
-panel whose legs held a single name each. This includes the conditional
+off the shared bucket threshold. Both are needed because a metric whose
+purpose is a capacity / robustness cross-check would otherwise report clean
+on a panel whose legs hold a single name each. This includes the conditional
 no-signal `signal_status` (`"no_signal_zero_variance_factor"`, a valid
 `p_value = 1.0` result) when the factor has no cross-sectional variation.
 
@@ -689,9 +688,9 @@ Fixed-K (top-K − bottom-K) long-short spread; the small-N sibling of
   `stat_type` (the test actually run: `"t"` under `NonOverlapping` / `NeweyWest`, `"bootstrap-mean"` under `StationaryBootstrap`) the statistic it reports).
 - *descriptive*: `k` (names per leg), `tie_ratio` / `tie_policy` (the
   same tie diagnostics `quantile_spread` and `monotonicity` report —
-  the leg ranking used to be hard-coded `"ordinal"` with no tie ratio at
-  all, so a discrete signal's legs were filled by row order among tied
-  names and the arbitrary split was reported as a spread),
+  the tie ratio is reported because a discrete signal's legs are otherwise
+  filled by row order among tied names, and that arbitrary split would be
+  reported as a spread),
   `cross_sectional_dispersion`
   (mean per-period cross-sectional return std), `top_return`,
   `bottom_return`, `n_periods` (**the sample the headline test ran on**,

@@ -64,7 +64,7 @@ the realised stage-1 signal is also **biased**, not only
 decayed. Two distinct sources compound:
 
 - **Overlap structure**: `h ≠ signal_horizon` produces an MA(h−1)
-  residual whose autocovariance is no longer the simple Bartlett
+  residual whose autocovariance departs from the simple Bartlett
   approximation HAC assumes. The Hansen-Hodrick floor in NW absorbs
   this for HAC-using metrics; the plain-SE stage-1 in `common_beta` does
   not.

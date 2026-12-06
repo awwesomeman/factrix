@@ -588,7 +588,7 @@ step with `(cross-section step)` or `(time-series step)` inline:
 - **time-series step** — aggregate over the time axis
   - `per-asset` — fix one asset, aggregate its full date sequence
     (`filter(asset_id == X)`)
-  - on a previously-built time-indexed series — e.g. NW HAC t-test on
+  - on an already-built time-indexed series — e.g. NW HAC t-test on
     `IC[t]` or `β[i]` after the upstream step has produced the series
 
 Unqualified `per-event` is **not** used — always written as `per-event-period`
@@ -950,38 +950,26 @@ family themselves if FDR control is needed across a batch.
 
 ## Module layout
 
-```
-factrix/
-├── __init__.py              # public surface + evaluate()
-├── _axis.py                 # FactorScope / FactorDensity / DataStructure / Tier + spec-metadata
-│                            #   enums (Aggregation / SpecRole / InputShape / OutputShape)
-├── _codes.py                # WarningCode StrEnum
-├── _errors.py               # flat hierarchy: FactrixError → {IncompatibleAxisError, IncompatibleInferenceError, InsufficientSampleError, UserInputError}
-├── _metric_index.py         # MetricSpec + @metric-registry SSOT (spec_by_name / list_metrics / public_specs / metric_spec)
-├── _dag.py                  # DagExecutor — MetricSpec.requires / batchable dispatch (+ CycleError)
-├── _results.py              # EvaluationResult / MetricResult / Warning dataclasses
-├── _inspect.py              # inspect_data — typed data introspection with per-metric verdict
-├── _compare.py              # compare — multi-metric leaderboard over EvaluationResult lists
-├── _family.py               # _partition / _attach_p_values / _resolve_family — shared FDR family resolution
-├── _multi_factor.py         # per-metric, cross-metric, partial-conjunction, and hierarchical FDR impls
-├── multi_factor.py          # public namespace (re-exports the FDR verbs)
-├── _data_input.py           # input-type gateway for public entry points
-├── adapt.py                 # column-name adapter → factrix canonical names
-├── _logging.py              # shared loggers
-├── _ols.py                  # shared OLS helpers (spanning metrics + orthogonalize preprocess)
-├── _types.py                # shared constants: EPSILON, DDOF, MIN_IC_ASSETS_HARD/WARN,
-│                            #   MIN_SERIES_PERIODS_HARD, MIN_EVENTS_HARD/WARN,
-│                            #   MIN_OOS_PERIODS_HARD, MIN_PORTFOLIO_PERIODS_HARD/WARN, ...
-├── _stats/                  # numerics: core, hac, bootstrap, unit_root, wald, ols, diagnostics, slice_policy, constants
-├── inference/               # curated metric-internal inference members (series-mean dataclasses)
-├── stats/                   # public statistical helper surface (block_bootstrap, driscoll_kraay, ...)
-├── metrics/                 # @metric callables (ic, fm_beta, common_beta, caar, ...) + _registry
-│                            # per-cell thresholds (MIN_FM_PERIODS_HARD/WARN, MIN_COMMON_BETA_PERIODS_HARD) live
-│                            # alongside the metrics that enforce them
-├── slicing/                 # by_slice + slice_pairwise_test / slice_joint_test
-├── preprocess/              # compute_forward_return / normalize / orthogonalize
-└── datasets.py              # synthetic CS / event panels
-```
+The [`factrix` package](https://github.com/awwesomeman/factrix/tree/main/factrix)
+is organised in layers. Private modules (leading underscore) are implementation;
+the public surface is what `factrix/__init__.py` and the documented
+subpackages export. Read the module docstrings in the code for file-level
+detail.
+
+| Layer | Responsibility | Where |
+|---|---|---|
+| Public surface | `evaluate`, the screening verbs, discovery and diagnostics entry points | `__init__.py`, `multi_factor.py`, `adapt.py`, `datasets.py` |
+| Axes, codes, errors | The three design axes, `WarningCode`, and the flat error hierarchy | `_axis.py`, `_codes.py`, `_errors.py` |
+| Metric registry | `MetricSpec` and the single registration index | `_metric_index.py`, `metrics/` |
+| Dispatch | DAG executor ordering specs by `requires` | `_dag.py` |
+| Results | `EvaluationResult`, `MetricResult`, `Warning` | `_results.py` |
+| Screening | Family resolution and the FDR / partial-conjunction implementations | `_family.py`, `_multi_factor.py` |
+| Numerics | Estimators, HAC, bootstrap, OLS, shared sample-size constants | `_stats/`, `_ols.py`, `_types.py` |
+| Public statistics | Inference members and standalone statistical helpers | `inference/`, `stats/` |
+| Data handling | Input gateway, preprocessing, slicing | `_data_input.py`, `preprocess/`, `slicing/` |
+
+Per-cell sample thresholds live beside the metrics that enforce them; shared
+ones live in `_types.py`.
 
 ---
 
@@ -993,32 +981,52 @@ Hard constraints — violating these breaks the API contract:
 2. All result dataclasses — `EvaluationResult`, `MetricResult`, `Warning` — are `frozen=True, slots=True`; `EvaluationResult.metrics` is a `MappingProxyType` for read-only per-metric outputs. One unified `EvaluationResult` — no per-cell subclass.
 3. The metric-spec SSOT is the `@metric` registration in each `factrix/metrics/*.py`, resolved through `factrix._metric_index` (`spec_by_name` / `public_specs` / `list_metrics`); no parallel rule table. `@metric`-class registration feeds the index via `factrix.metrics._registry.register`. Slice-boundary warnings read `MetricSpec.slice_boundary_sensitive`; aggregation categories are not a proxy rule table.
 4. The DAG executor is the single dispatch path. `DagExecutor` topologically orders specs by `MetricSpec.requires` (raising `CycleError` on cycles), runs `batchable=True` producers once per factor batch and `batchable=False` consumers once per factor, and short-circuits a downstream consumer with a NaN `MetricResult` + `WarningCode.UPSTREAM_UNAVAILABLE` rather than invoking it on missing upstream data.
-5. `MetricResult.p_value` is the single canonical p-value read path —
-   `EvaluationResult.to_frame()` / `to_dict()`, `compare`, and the BHY family
-   resolver all read it; the p-value lives only on the field and is not
-   duplicated into `metadata`. A formal p-value and `alternative`
-   (`two-sided` / `greater` / `less`) must be present together; p-values are
-   finite and in `[0, 1]`. `warnings` flag interpretation risk but never
-   rebind it. A standard error at or below `EPSILON` is degenerate, not null
-   evidence: t and Wald consumers withhold the test as NaN and surface
-   `degenerate_variance` while retaining a valid point estimate. The canonical
-   test for that is `factrix._stats.core._degenerate_t_input`, not a bare
-   `x < EPSILON`: NaN is unordered, so a negative-polarity threshold is false
-   for it and lets a non-finite dispersion through. FX007 in
-   `tests/stats/test_degenerate_guard_polarity.py` rejects new bare
-   comparisons and carries the pre-existing sites as a baseline — that
-   baseline is a migration ledger, not a bug list.
-   A short circuit runs no kernel, so its `metadata` may state anything true
-   about the input, the configuration or the attempt, but a key that would
-   describe the withheld result is neutralised (`NaN` / `None` / empty /
-   `False` / an explicit failure state) unless the metric documents, at that
-   branch, that the key describes the attempt instead. FX008 in
-   `tests/stats/test_short_circuit_flag_polarity.py` lints the decidable
-   half — a `*_applied` / `*_adjusted` / `*_flipped` key
-   reporting a stage as having run — on the same baseline shape as FX007.
-   The contract itself is
-   [Which auxiliary keys a short circuit may carry](../reference/stat-keys-by-metric.md#which-auxiliary-keys-a-short-circuit-may-carry).
-6. Family declaration is explicit: by default a screening verb's input list is one family, optionally split per bucket via `expand_over` where the API supports it. `family_size` can declare a larger plan-level size per bucket / identity / group; a scalar applies to each sub-family and a strict mapping handles heterogeneous sizes. Declared-unsubmitted candidates remain inert non-rejections under either inactive policy and are reported separately from submitted inactive candidates. Shared resolution enforces (a) the result identity `(factor, forward_periods, *sorted(params.items()))` is unique across the input — every `params` entry joins it automatically, while `metadata` never does, (b) `expand_over` names come only from `EvaluationResult.params` (or the built-in `forward_periods`), never the factor and never a `metadata` key, (c) formal p-values are populated before procedures read them. Cross-metric BHY adds the metric label to the hypothesis identity; cross-metric partial conjunction keeps the predeclared metric count fixed under insufficient endpoints. Mixed horizons warn so the caller confirms whether selection is pooled or predeclared per horizon.
+5. `MetricResult.p_value` is the single canonical p-value read path.
+   - `EvaluationResult.to_frame()` / `to_dict()`, `compare`, and the BHY family
+     resolver all read it. The p-value lives only on the field and is not
+     duplicated into `metadata`.
+   - A formal p-value and `alternative` (`two-sided` / `greater` / `less`)
+     must be present together; p-values are finite and in `[0, 1]`.
+   - `warnings` flag interpretation risk but never rebind the p-value.
+   - A standard error at or below `EPSILON` is degenerate, not null evidence:
+     t and Wald consumers withhold the test as NaN and surface
+     `degenerate_variance` while retaining a valid point estimate.
+   - The canonical degeneracy test is `factrix._stats.core._degenerate_t_input`,
+     not a bare `x < EPSILON`: NaN is unordered, so a negative-polarity
+     threshold is false for it and lets a non-finite dispersion through.
+     FX007 in `tests/stats/test_degenerate_guard_polarity.py` rejects new bare
+     comparisons and carries the pre-existing sites as a baseline; that
+     baseline is a migration ledger, not a bug list.
+   - A short circuit runs no kernel. Its `metadata` may state anything true
+     about the input, the configuration or the attempt, but a key that would
+     describe the withheld result is neutralised (`NaN` / `None` / empty /
+     `False` / an explicit failure state) unless the metric documents, at that
+     branch, that the key describes the attempt instead. FX008 in
+     `tests/stats/test_short_circuit_flag_polarity.py` lints the decidable
+     half, a `*_applied` / `*_adjusted` / `*_flipped` key reporting a stage as
+     having run, on the same baseline shape as FX007. The contract itself is
+     [Which auxiliary keys a short circuit may carry](../reference/stat-keys-by-metric.md#which-auxiliary-keys-a-short-circuit-may-carry).
+6. Family declaration is explicit.
+   - By default a screening verb's input list is one family, optionally split
+     per bucket via `expand_over` where the API supports it.
+   - `family_size` can declare a larger plan-level size per bucket / identity /
+     group: a scalar applies to each sub-family and a strict mapping handles
+     heterogeneous sizes. Declared-unsubmitted candidates remain inert
+     non-rejections under either inactive policy and are reported separately
+     from submitted inactive candidates.
+   - Shared resolution enforces three things:
+     - the result identity `(factor, forward_periods, *sorted(params.items()))`
+       is unique across the input. Every `params` entry joins it
+       automatically; `metadata` never does.
+     - `expand_over` names come only from `EvaluationResult.params` (or the
+       built-in `forward_periods`), never the factor and never a `metadata`
+       key.
+     - formal p-values are populated before procedures read them.
+   - Cross-metric BHY adds the metric label to the hypothesis identity;
+     cross-metric partial conjunction keeps the predeclared metric count fixed
+     under insufficient endpoints.
+   - Mixed horizons warn so the caller confirms whether selection is pooled or
+     predeclared per horizon.
 7. A metric whose effective sample is below its own hard floor raises `InsufficientSampleError` under `strict=True` (per metric, per axis, on the effective post-stride/post-drop sample — not a global `T` rule); metrics never silently produce a result on under-sampled data. NW HAC bandwidths read `overlap_periods` and never fall below `h - 1`; scalar series means and rank-one contrasts use the wider calibrated `3(h - 1)` floor, while multi-restriction Wald paths retain the Hansen-Hodrick floor.
 
 For the user-facing field walk of `EvaluationResult` (and its

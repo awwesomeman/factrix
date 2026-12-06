@@ -247,6 +247,7 @@ nav:
       - Architecture: development/architecture.md
       - Design notes: development/design-notes.md
       - Contributing: development/contributing.md
+      - Environment troubleshooting: development/environment-troubleshooting.md
       - Documentation conventions: development/documentation.md
       - Release process: development/release-process.md
   - Release notes:

@@ -86,10 +86,9 @@ A `WarningCode` reaches you twice, and both halves come from the same call.
 * **The echo** — a `UserWarning` on stderr, so the advisory shows up in a
   notebook or a script run without anyone inspecting the result object.
 
-The two used to disagree: several codes were recorded and never echoed, so a
-thin sample was visible only to a reader who went looking. Every code now goes
-through one emitter, so if it is on the result it was on stderr — unless you
-declared it.
+The two cannot disagree: every code goes through one emitter, so a code on the
+result was also on stderr — unless you declared it. Recording without echoing
+would leave a thin sample visible only to a reader who inspects the result.
 
 ### Message anatomy
 

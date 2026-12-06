@@ -38,6 +38,11 @@ jobs:
       - name: pre-commit (ruff check + ruff format --check)
         run: uv run pre-commit run --all-files --hook-stage pre-commit
 
+      # Same script contributors run locally; see Drift checks in
+      # docs/development/documentation.md.
+      - name: documentation gate
+        run: uv run python scripts/check_docs.py
+
       # Push-time gate locally (scripts/hooks/pre-push); a job step here.
       - name: mypy
         run: uv run mypy factrix

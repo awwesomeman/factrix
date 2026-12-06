@@ -77,16 +77,15 @@ the coarser grid reports the larger excursion. Neither number is wrong; they
 answer different questions. State the grid you mean, and scale `window=` and
 `offsets=` to it.
 
-### Behaviour change (pre-1.0)
+### Which grid an event path counts on
 
-This is **not** an additive API. `evaluate_horizons` owns the raw panel and now
-forwards it as `price_data` on every call, so an existing `evaluate_horizons`
-run that includes `event_around_return` or `mfe_mae` changes value: event paths
-gain the tail and the between-evaluation periods that were previously
-unreachable, and offsets and windows are re-based onto the raw grid as above.
+`evaluate_horizons` owns the raw panel and forwards it as `price_data` on every
+call, so `event_around_return` and `mfe_mae` walk the raw grid: event paths
+include the tail and the between-evaluation periods that the evaluation grid
+cannot reach, and offsets and windows count raw-grid periods as above.
 Return-only metrics are unaffected.
 
-Migrate by deciding which grid each event-path argument counts on:
+Decide which grid each event-path argument counts on:
 
 - `evaluate_horizons` callers: re-read `offsets=` and `window=` against the raw
   panel's grid. Where the evaluation grid was the intended unit, pass the
@@ -117,7 +116,7 @@ for why the two are kept apart.
 ### Two more period counts the tradability metrics declare
 
 On a full evaluation grid all four counts below are the same number, which is
-why one name used to carry all of them. They separate as soon as the
+why a single name can stand in for all of them. They separate as soon as the
 evaluation grid is coarser than the return horizon.
 
 | Quantity | Question | Unit | Declared on |
@@ -128,13 +127,13 @@ evaluation grid is coarser than the return horizon.
 | `holding_periods` | Cost amortisation: how many return periods pass between paying trading cost? | Underlying period grid | `breakeven_cost()`, `net_spread()` |
 
 `rebalance_lag` defaults to the injected `overlap_periods` — horizon-aligned
-turnover, the historical behaviour. Pass `rebalance_lag=1` when the evaluation
+turnover. Pass `rebalance_lag=1` when the evaluation
 grid *is* the rebalance schedule. `holding_periods` has no default tie to the
 stamp: `gross_spread` is per underlying return period (`compute_forward_return`
 divides by `forward_periods`), so the cost must be amortised over underlying
 periods too. Substituting the derived evaluation-grid overlap there is a unit
 error, not a conservative choice — see the
-[tradability migration note](metrics/tradability.md#migration--the-holding_periods-rename).
+[tradability `holding_periods` note](metrics/tradability.md#holding_periods-units).
 
 ## Use cases
 
