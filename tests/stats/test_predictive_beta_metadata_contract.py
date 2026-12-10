@@ -26,7 +26,8 @@ import pytest
 from factrix._stats.hac import MIN_PERIODS_WARN
 from factrix.metrics.predictive_beta import predictive_beta
 
-STAT_KEYS_DOCS = Path("docs/reference/stat-keys-by-metric.md")
+STAT_KEYS_DOCS = Path("docs/reference/stat-keys-shared.md")
+STAT_KEYS_PAGES = sorted(Path("docs/reference").glob("stat-keys-*.md"))
 _MISSING = object()
 
 
@@ -168,8 +169,7 @@ class TestShortCircuitKeysAreJudgedPerSide:
         two words. A bare-substring guard passed while the typo was live, so
         match across the markup instead.
         """
-        docs = STAT_KEYS_DOCS.read_text(encoding="utf-8")
         doubled = re.compile(r"\bat(?:\*+|_+|`+|\s)*\s+at\b")
-        assert not doubled.search(docs), (
-            f"doubled 'at' in {STAT_KEYS_DOCS}: {doubled.search(docs).group()!r}"
-        )
+        for page in STAT_KEYS_PAGES:
+            found = doubled.search(page.read_text(encoding="utf-8"))
+            assert not found, f"doubled 'at' in {page}: {found.group()!r}"
