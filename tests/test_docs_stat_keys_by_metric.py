@@ -2,7 +2,7 @@
 
 Code → doc: AST-scans every public ``factrix/metrics/*.py`` for literal
 string keys that flow into ``MetricResult.metadata`` and asserts each
-appears as a backtick token in ``docs/reference/stat-keys-by-metric.md``.
+appears as a backtick token on the ``docs/reference/stat-keys-*.md`` pages.
 
 Doc → code: every key the page's per-metric bullets name must still
 appear in the metric's own module or in the shared internal modules that
@@ -23,9 +23,10 @@ from factrix._metric_index import public_specs
 from factrix.metrics._helpers import _drop_stat_keys
 
 METRICS_DIR = pathlib.Path("factrix/metrics")
-DOCS_PAGE = pathlib.Path("docs/reference/stat-keys-by-metric.md")
+DOCS_PAGE = pathlib.Path("docs/reference/stat-keys-*.md")
+DOCS_PAGES = sorted(pathlib.Path("docs/reference").glob("stat-keys-*.md"))
 
-# Per-metric subsection heading, e.g. ``#### `ic_ir` ``.
+# Per-metric subsection heading, e.g. ``### `ic_ir` ``.
 _SECTION_HEADING = re.compile(r"^`([a-z0-9_]+)`")
 # The role bullets that enumerate metadata keys (``*short-circuit*`` names
 # ``reason`` values, not keys, and is excluded).
@@ -214,7 +215,7 @@ def _emitted_metadata_keys(path: pathlib.Path) -> set[str]:
 
 @pytest.fixture(scope="module")
 def docs_text() -> str:
-    return DOCS_PAGE.read_text(encoding="utf-8")
+    return "\n".join(p.read_text(encoding="utf-8") for p in DOCS_PAGES)
 
 
 @pytest.mark.parametrize(
@@ -313,7 +314,7 @@ def test_documented_keys_still_exist_in_code(docs_text: str) -> None:
     name_to_stem = {spec.name: stem for stem, spec in public_specs()}
     shared = _shared_literal_keys()
 
-    sections = re.split(r"^#### ", docs_text, flags=re.M)[1:]
+    sections = re.split(r"^### ", docs_text, flags=re.M)[1:]
     stale: list[str] = []
     for section in sections:
         heading = _SECTION_HEADING.match(section.split("\n", 1)[0])

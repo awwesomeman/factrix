@@ -174,7 +174,13 @@ nav:
           - Common-factor regression conventions: reference/ts-mode-conventions.md
           - Glossary: reference/glossary.md
           - Metric applicability: reference/metric-applicability.md
-          - Stat keys by metric: reference/stat-keys-by-metric.md
+          - Stat keys by metric:
+              - Overview: reference/stat-keys-by-metric.md
+              - Panel factor metrics: reference/stat-keys-factor-tests.md
+              - Event and hit-rate metrics: reference/stat-keys-events.md
+              - Time-series and common-factor metrics: reference/stat-keys-timeseries.md
+              - Concentration, out-of-sample and tradability: reference/stat-keys-diagnostics.md
+              - Shared keys and short-circuit envelope: reference/stat-keys-shared.md
           - Warning codes: reference/warning-codes.md
           - Metric pipelines: reference/metric-pipelines.md
           - Bibliography: reference/bibliography.md

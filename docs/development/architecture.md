@@ -1005,7 +1005,7 @@ Hard constraints — violating these breaks the API contract:
      `tests/stats/test_short_circuit_flag_polarity.py` lints the decidable
      half, a `*_applied` / `*_adjusted` / `*_flipped` key reporting a stage as
      having run, on the same baseline shape as FX007. The contract itself is
-     [Which auxiliary keys a short circuit may carry](../reference/stat-keys-by-metric.md#which-auxiliary-keys-a-short-circuit-may-carry).
+     [Which auxiliary keys a short circuit may carry](../reference/stat-keys-shared.md#which-auxiliary-keys-a-short-circuit-may-carry).
 6. Family declaration is explicit.
    - By default a screening verb's input list is one family, optionally split
      per bucket via `expand_over` where the API supports it.
