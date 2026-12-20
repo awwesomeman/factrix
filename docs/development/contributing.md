@@ -14,10 +14,10 @@ git clone https://github.com/awwesomeman/factrix.git
 cd factrix
 uv sync --extra dev
 python scripts/setup_dev.py
-uv run pytest -n auto
+uv run pytest
 ```
 
-`uv sync --extra dev` is sufficient for `uv run pytest -n auto` to finish green: the
+`uv sync --extra dev` is sufficient for `uv run pytest` to finish green: the
 tests that build or resolve the MkDocs site skip themselves, with a reason, when
 the `docs` extra is absent. Add `--extra docs` (or `--all-extras`) to make those
 checks run instead of skip; `uv run pytest -rs` lists the skip reasons.
