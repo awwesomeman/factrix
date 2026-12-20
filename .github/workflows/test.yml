@@ -71,7 +71,13 @@ jobs:
         run: uv sync --frozen --python ${{ matrix.python }} --all-extras
 
       - name: Run pytest
-        run: uv run --python ${{ matrix.python }} pytest
+        run: uv run --python ${{ matrix.python }} pytest -n auto --ignore=tests/test_docs_paths.py
+
+      # Serial on purpose: these tests run mkdocs build, whose hooks rewrite
+      # generated files under docs/ non-atomically, so they must not overlap
+      # with the parallel run above, which reads those files.
+      - name: Run docs path tests
+        run: uv run --python ${{ matrix.python }} pytest tests/test_docs_paths.py
 
   dev-extra:
     name: pytest (documented contributor setup, --extra dev)
@@ -98,7 +104,7 @@ jobs:
         run: uv sync --frozen --python 3.12 --extra dev
 
       - name: Run pytest
-        run: uv run --python 3.12 pytest -rs
+        run: uv run --python 3.12 pytest -n auto -rs
 
   docs-no-theme:
     name: pytest (docs machinery, no theme)
