@@ -52,6 +52,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-mock==3.17.0",
+    "pytest-xdist==3.9.0",
     "pre-commit>=4.5.1",
     "ruff==0.17.4",
     "commitizen>=4.10.1",
