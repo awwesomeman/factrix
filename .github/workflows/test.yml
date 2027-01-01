@@ -18,6 +18,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only documentation runs the suite on one cell of
+  # the matrix, the README and docs examples on the dependency floor, and lint,
+  # instead of every cell. Anything else, or anything this job cannot classify,
+  # runs everything; so does a push to main.
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # On a pull request HEAD is the merge commit; its first parent is the base.
+          fetch-depth: 2
+
+      - name: Detect docs-only change
+        id: scope
+        env:
+          DOCS: '^docs/|^[^/]+\.md$'
+        run: |
+          code=true
+          if [ "${GITHUB_EVENT_NAME}" = pull_request ] \
+            && git rev-parse -q --verify 'HEAD^2' >/dev/null \
+            && changed="$(git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD)" \
+            && [ -n "${changed}" ]; then
+            # Exit 1 means no path is outside DOCS; 2 is an error and keeps code=true.
+            rc=0
+            grep -qvE "${DOCS}" <<<"${changed}" || rc=$?
+            if [ "${rc}" -eq 1 ]; then code=false; fi
+          fi
+          echo "code=${code}" >> "${GITHUB_OUTPUT}"
+          echo "code changed: ${code}"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -49,7 +82,11 @@ jobs:
 
   test:
     name: pytest (py${{ matrix.python }} / ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    needs: scope
+    # A failed scope job must not skip the tests.
+    if: ${{ !cancelled() }}
+    # A cell with nothing to run reports from Linux, the quickest runner to start.
+    runs-on: ${{ needs.scope.outputs.code != 'false' && matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -58,29 +95,40 @@ jobs:
         # Accelerate (macOS arm64), and Windows (no system IANA tz database).
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.12", "3.13", "3.14"]
+    # Decided per step, not per job: main requires some of these cells by name, and
+    # a matrix job that is skipped as a whole never reports them.
+    env:
+      RUN: ${{ needs.scope.outputs.code != 'false' || (matrix.os == 'ubuntu-latest' && matrix.python == '3.12') }}
     steps:
       - uses: actions/checkout@v7
+        if: env.RUN == 'true'
 
       - name: Install uv
+        if: env.RUN == 'true'
         uses: astral-sh/setup-uv@v7
         with:
           version: "0.8.x"
           enable-cache: true
 
       - name: Install dependencies
+        if: env.RUN == 'true'
         run: uv sync --frozen --python ${{ matrix.python }} --all-extras
 
       - name: Run pytest
+        if: env.RUN == 'true'
         run: uv run --python ${{ matrix.python }} pytest -n auto --ignore=tests/test_docs_paths.py
 
       # Serial on purpose: these tests run mkdocs build, whose hooks rewrite
       # generated files under docs/ non-atomically, so they must not overlap
       # with the parallel run above, which reads those files.
       - name: Run docs path tests
+        if: env.RUN == 'true'
         run: uv run --python ${{ matrix.python }} pytest tests/test_docs_paths.py
 
   dev-extra:
     name: pytest (documented contributor setup, --extra dev)
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -108,6 +156,8 @@ jobs:
 
   docs-no-theme:
     name: pytest (docs machinery, no theme)
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -159,12 +209,14 @@ jobs:
 
   floor:
     name: pytest (declared dependency floor, no pandas, ${{ matrix.os }})
+    needs: scope
+    if: ${{ !cancelled() }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.scope.outputs.code == 'false' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -199,12 +251,18 @@ jobs:
             "polars==1.38.1" "numpy==2.0.2" "scipy==1.13.1" \
             -r .venv-floor/test-tools.txt -e .
 
+      # README and docs examples must run on a base install, which the all-extras
+      # cell of a docs-only pull request cannot show.
       - name: Run pytest
         shell: bash
-        run: uv run --python .venv-floor --no-project pytest -q
+        run: >-
+          uv run --python .venv-floor --no-project pytest -q
+          ${{ needs.scope.outputs.code == 'false' && 'tests/test_docs_examples.py' || '' }}
 
   doctest:
     name: pytest --doctest-modules
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
